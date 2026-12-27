@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Ekhanei Sob",
-  "short_name": "Ekhanei Sob",
+  "name": "Hatei Sob",
+  "short_name": "Hatei Sob",
   "description": "দৈনন্দিন প্ল্যানার, বাজার লিস্ট, টালি খাতা, নোট ও ভোটার লিস্ট, নামাজ ও রমজান সময়সূচি, কুরআন, ১০০ লেভেল কুইজ এবং বাচ্চাদের পাঠশালা।",
   "start_url": "./",
   "scope": "./",
@@ -15,19 +15,19 @@
   "categories": ["productivity", "lifestyle", "utilities", "education"],
   "icons": [
     {
-      "src": "./pwa-192x192.png?v=78",
+      "src": "./pwa-192x192.png?v=79",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./pwa-512x512.png?v=78",
+      "src": "./pwa-512x512.png?v=79",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./pwa-maskable-512x512.png?v=78",
+      "src": "./pwa-maskable-512x512.png?v=79",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
