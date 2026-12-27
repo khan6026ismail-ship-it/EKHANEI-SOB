@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>আমার অ্যাকাউন্ট ও ডেটা মুছুন — এখানেই সব</title>
   <meta name="theme-color" content="#059669" />
-  <link rel="icon" href="./favicon-64x64.png?v=75" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=75" />
+  <link rel="icon" href="./favicon-64x64.png?v=77" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=77" />
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, 'Hind Siliguri', sans-serif; background: linear-gradient(160deg, #ecfdf5 0%, #f8fafc 45%, #f0fdfa 100%); color: #0f172a; line-height: 1.6; font-size: 14px; min-height: 100vh; }
     .wrap { max-width: 520px; margin: 0 auto; padding: 18px 14px 48px; }
     header { background: linear-gradient(135deg, #059669, #0f766e); color: #fff; border-radius: 22px; padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 14px 30px -12px rgba(5,150,105,.55); }
     .brand { display: flex; align-items: center; gap: 11px; }
-    .brand img { width: 44px; height: 44px; border-radius: 12px; background: #fff; object-fit: contain; padding: 2px; }
+    .brand img { width: 44px; height: 44px; border-radius: 12px; background: transparent; object-fit: contain; padding: 0; }
     .btn { border: 0; border-radius: 12px; padding: 10px 15px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; font-size: .92rem; }
     .btn-white { background: #fff; color: #065f46; }
     .btn-green { background: #059669; color: #fff; }
@@ -34,7 +34,7 @@
   <div class="wrap">
     <header>
       <div class="brand">
-        <img src="./logo-dome.png?v=75" alt="Ekhanei Sob" />
+        <img src="./logo-dome.png?v=77" alt="Ekhanei Sob" />
         <div>
           <h1 style="margin:0;font-size:1.22rem;line-height:1.2;">আমার অ্যাকাউন্ট</h1>
           <div style="font-size:.78rem;opacity:.92;">এখানেই সব · নিরাপদ প্রোফাইল</div>
@@ -45,9 +45,13 @@
 
     <section class="card">
       <div id="profileBox">লোড হচ্ছে...</div>
-      <div id="editBox" style="display:none;margin-top:12px;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input id="nameEdit" type="text" minlength="2" maxlength="80" placeholder="নতুন নাম লিখুন" style="flex:1;min-width:170px;" />
-        <button class="btn btn-green" id="saveNameBtn" type="button">নাম সেভ</button>
+      <div id="editBox" style="display:none;margin-top:12px;gap:8px;flex-direction:column;">
+        <input id="nameEdit" type="text" minlength="2" maxlength="80" placeholder="আপনার নাম লিখুন" />
+        <input id="pwEdit" type="password" minlength="6" placeholder="পাসওয়ার্ড সেট/বদলান (ঐচ্ছিক · ৬+ অক্ষর)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" id="saveNameBtn" type="button">সংরক্ষণ করুন ✓</button>
+          <button class="btn btn-soft" id="skipEditBtn" type="button">পরে করব</button>
+        </div>
       </div>
       <div id="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;"></div>
       <div id="msgBox" class="msg"></div>
@@ -71,10 +75,13 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
       getAuth,
+      EmailAuthProvider,
       GoogleAuthProvider,
+      linkWithCredential,
       onAuthStateChanged,
       reauthenticateWithPopup,
       signOut,
+      updatePassword,
       updateProfile,
       deleteUser,
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -95,6 +102,7 @@
     const profileBox = document.getElementById('profileBox');
     const editBox = document.getElementById('editBox');
     const nameEdit = document.getElementById('nameEdit');
+    const pwEdit = document.getElementById('pwEdit');
     const actions = document.getElementById('actions');
     const delBtn = document.getElementById('delBtn');
     const confirmBox = document.getElementById('confirmBox');
@@ -163,7 +171,7 @@
 
       nameEdit.value = name;
 
-      const editBtn = el('button', 'btn btn-green', 'নাম পরিবর্তন');
+      const editBtn = el('button', 'btn btn-green', 'নাম ও পাসওয়ার্ড (ঐচ্ছিক)');
       editBtn.onclick = () => { editBox.style.display = editBox.style.display === 'flex' ? 'none' : 'flex'; };
       actions.appendChild(editBtn);
 
@@ -176,10 +184,14 @@
       actions.appendChild(outBtn);
     });
 
+    document.getElementById('skipEditBtn').onclick = () => { editBox.style.display = 'none'; pwEdit.value = ''; };
+
     document.getElementById('saveNameBtn').onclick = async () => {
       if (!currentUser) return;
       const newName = nameEdit.value.trim().slice(0, 80);
+      const newPw = pwEdit.value;
       if (newName.length < 2) return showMsg('কমপক্ষে ২ অক্ষরের নাম লিখুন।', false);
+      if (newPw && newPw.length < 6) return showMsg('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', false);
       try {
         await updateProfile(currentUser, { displayName: newName });
         await setDoc(doc(db, 'accounts', currentUser.uid), { name: newName, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
@@ -187,11 +199,20 @@
           const prev = JSON.parse(localStorage.getItem('ids_customer_profile_v1') || '{}');
           localStorage.setItem('ids_customer_profile_v1', JSON.stringify({ ...prev, customerName: newName }));
         } catch {}
+        if (newPw && currentUser.email) {
+          const hasPw = currentUser.providerData.some((p) => p.providerId === 'password');
+          if (hasPw) {
+            await updatePassword(currentUser, newPw);
+          } else {
+            await linkWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, newPw));
+          }
+          pwEdit.value = '';
+        }
         editBox.style.display = 'none';
-        showMsg('আপনার নাম আপডেট হয়েছে ✓ পেজটি রিফ্রেশ হচ্ছে...');
+        showMsg(newPw ? 'নাম ও পাসওয়ার্ড সংরক্ষণ হয়েছে ✓' : 'আপনার নাম আপডেট হয়েছে ✓');
         setTimeout(() => window.location.reload(), 700);
       } catch (err) {
-        showMsg(`নাম আপডেট করা যায়নি: ${err?.message || ''}`, false);
+        showMsg(`আপডেট করা যায়নি: ${err?.message || ''}`, false);
       }
     };
 
