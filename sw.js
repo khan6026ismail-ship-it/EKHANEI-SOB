@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ekhanei-sob-v78';
+const CACHE_NAME = 'hatei-sob-v80';
 
 const APP_SHELL_URLS = [
   './',
@@ -52,6 +52,8 @@ function isFirebaseOrApiRequest(url) {
 
 function isViteDevAsset(url) {
   const p = url.pathname;
+  const isStaticAsset = /\.(png|jpg|jpeg|webp|svg|ico|json|webmanifest|woff2?)$/i.test(p);
+  if (isStaticAsset) return false;
   return (
     p.startsWith('/src/') ||
     p.startsWith('/@') ||
@@ -107,11 +109,11 @@ self.addEventListener('message', (event) => {
     const payload = event.data.payload || {};
     const iconUrl = new URL('./pwa-192x192.png', self.registration.scope).href;
     event.waitUntil(
-      self.registration.showNotification(payload.title || 'এখানেই সব', {
+      self.registration.showNotification(payload.title || 'হাতেই সব', {
         body: payload.body || '',
         icon: iconUrl,
         badge: iconUrl,
-        tag: payload.tag || `ekhanei-${Date.now()}`,
+        tag: payload.tag || `hatei-${Date.now()}`,
         renotify: true,
         silent: false,
         vibrate: [280, 100, 280, 100, 280],
@@ -172,11 +174,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: Fast 2s network race with instant cached index.html fallback when slow/offline
+  // Navigation requests: Instant 0ms cached index.html when offline, fast 1.2s network race when online
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
         const cachedIndex = (await caches.match('./index.html')) || (await caches.match('./'));
+        if (cachedIndex && typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return cachedIndex;
+        }
         const networkPromise = fetch(request)
           .then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
@@ -192,7 +197,7 @@ self.addEventListener('fetch', (event) => {
           return fresh || Response.error();
         }
 
-        const timeoutFallback = new Promise((resolve) => setTimeout(() => resolve(null), 2000));
+        const timeoutFallback = new Promise((resolve) => setTimeout(() => resolve(null), 1200));
         const winner = await Promise.race([networkPromise, timeoutFallback]);
         if (winner) return winner;
         event.waitUntil(networkPromise);
@@ -239,7 +244,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Other same-origin files (sw.js, manifest.json, icons): Network-first so updates show immediately
+  // Other same-origin files (sw.js, manifest.json, icons): Network-first with ignoreSearch cache fallback so ?v= icons always render offline
+  const isVersionedImage = isSameOrigin && /\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname);
+  if (isVersionedImage) {
+    event.respondWith(
+      caches.match(request).then((exactHit) => {
+        if (exactHit) return exactHit;
+        return fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const copy = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return networkResponse;
+          })
+          .catch(() => caches.match(request, { ignoreSearch: true }));
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
@@ -249,6 +273,6 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       })
-      .catch(() => caches.match(request))
+      .catch(() => caches.match(request, { ignoreSearch: true }))
   );
 });
