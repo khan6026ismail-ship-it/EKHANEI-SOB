@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hatei-sob-v81';
+const CACHE_NAME = 'hatei-sob-v83';
 
 const APP_SHELL_URLS = [
   './',
